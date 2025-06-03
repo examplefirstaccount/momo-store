@@ -1,0 +1,24 @@
+stages:
+- module-pipelines
+
+variables:
+  VERSION: 1.0.${CI_PIPELINE_ID}
+  IMAGE_TAG: "${VERSION}-${CI_COMMIT_SHORT_SHA}"
+
+frontend:
+  stage: module-pipelines
+  trigger:
+    include: "/frontend/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+  - changes:
+    - frontend/**/*
+
+backend:
+  stage: module-pipelines
+  trigger:
+    include: "/backend/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+  - changes:
+    - backend/**/*

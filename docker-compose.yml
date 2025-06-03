@@ -1,0 +1,30 @@
+services:
+  backend:
+    image: ${DOCKER_HUB_USERNAME}/momo-backend:${IMAGE_TAG}
+    # build:
+    #   context: backend
+    #   dockerfile: Dockerfile
+    expose:
+      - "8081"
+    healthcheck:
+      test: curl --fail -s http://localhost:8081/health
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - momo-store
+    restart: always
+  
+  frontend:
+    image: ${DOCKER_HUB_USERNAME}/momo-frontend:${IMAGE_TAG}
+    # build:
+    #   context: frontend
+    #   dockerfile: Dockerfile
+    ports:
+     - "8080:80"
+    networks:
+      - momo-store
+    restart: always
+
+networks:
+  momo-store:

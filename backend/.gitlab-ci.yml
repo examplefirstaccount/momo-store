@@ -1,0 +1,75 @@
+include:
+- template: Security/SAST.gitlab-ci.yml
+
+variables:
+  IMAGE_NAME: ${DOCKER_HUB_USERNAME}/momo-backend
+  SAST_EXCLUDED_ANALYZERS: "nodejs-scan"
+
+stages:
+- build
+- test
+- release
+- deploy
+
+build-backend:
+  stage: build
+  image: docker
+  services:
+  - name: docker:dind
+    alias: docker
+  before_script:
+  - docker info
+  - docker login -u ${DOCKER_HUB_USERNAME} -p ${DOCKER_HUB_ACCESS_TOKEN}
+  script:
+  - cd backend
+  - docker build -t $IMAGE_NAME:$IMAGE_TAG .
+  - docker push $IMAGE_NAME:$IMAGE_TAG
+
+unit-test-backend:
+  stage: test
+  image: golang:1.24
+  script:
+  - cd backend
+  - go test -v ./...
+
+release-backend:
+  stage: release
+  variables:
+    GIT_STRATEGY: none
+  image: docker
+  services:
+  - name: docker:dind
+    alias: docker
+  before_script:
+  - docker info
+  - docker login -u ${DOCKER_HUB_USERNAME} -p ${DOCKER_HUB_ACCESS_TOKEN}
+  script:
+  - docker pull $IMAGE_NAME:$IMAGE_TAG
+  - docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest
+  - docker push $IMAGE_NAME:latest
+
+deploy-dev-backend:
+  stage: deploy
+  image: docker:24.0.7-alpine3.19
+  environment:
+    name: dev-backend
+  when: manual # remove in future and set up to execute always, while prod deploy only manual or on merge to main / commit to main
+  before_script:
+  - apk add openssh-client bash
+  - eval $(ssh-agent -s)
+  - echo "$SSH_PRIVATE_KEY" | base64 -d | tr -d '\r' | ssh-add -
+  - mkdir -p ~/.ssh
+  - chmod 600 ~/.ssh
+  - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+  - chmod 644 ~/.ssh/known_hosts
+  - ssh-add -L
+  script:
+  - |
+    cat <<EOF > deploy.env
+    DOCKER_HUB_USERNAME=${DOCKER_HUB_USERNAME}
+    IMAGE_TAG=${IMAGE_TAG}
+    EOF
+
+  - docker context create remote --description "remote ssh" --docker "host=ssh://${DEV_USER}@${DEV_HOST}"
+  - docker login -u ${DOCKER_HUB_USERNAME} -p ${DOCKER_HUB_ACCESS_TOKEN}
+  - docker --context remote compose --env-file deploy.env up backend -d --pull "always"
