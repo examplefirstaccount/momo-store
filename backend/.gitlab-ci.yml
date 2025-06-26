@@ -2,7 +2,7 @@ include:
 - template: Security/SAST.gitlab-ci.yml
 
 variables:
-  IMAGE_NAME: ${DOCKER_HUB_USERNAME}/momo-backend
+  IMAGE_NAME: ${DOCKER_REPO}/momo-backend
   SAST_EXCLUDED_ANALYZERS: "nodejs-scan"
 
 stages:
@@ -19,7 +19,7 @@ build-backend:
     alias: docker
   before_script:
   - docker info
-  - docker login -u ${DOCKER_HUB_USERNAME} -p ${DOCKER_HUB_ACCESS_TOKEN}
+  - docker login ${DOCKER_REPO} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}
   script:
   - cd backend
   - docker build -t $IMAGE_NAME:$IMAGE_TAG .
@@ -42,7 +42,7 @@ release-backend:
     alias: docker
   before_script:
   - docker info
-  - docker login -u ${DOCKER_HUB_USERNAME} -p ${DOCKER_HUB_ACCESS_TOKEN}
+  - docker login ${DOCKER_REPO} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}
   script:
   - docker pull $IMAGE_NAME:$IMAGE_TAG
   - docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest
@@ -66,10 +66,10 @@ deploy-dev-backend:
   script:
   - |
     cat <<EOF > deploy.env
-    DOCKER_HUB_USERNAME=${DOCKER_HUB_USERNAME}
+    DOCKER_REPO=${DOCKER_REPO}
     IMAGE_TAG=${IMAGE_TAG}
     EOF
 
   - docker context create remote --description "remote ssh" --docker "host=ssh://${DEV_USER}@${DEV_HOST}"
-  - docker login -u ${DOCKER_HUB_USERNAME} -p ${DOCKER_HUB_ACCESS_TOKEN}
+  - docker login ${DOCKER_REPO} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}
   - docker --context remote compose --env-file deploy.env up backend -d --pull "always"
