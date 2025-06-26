@@ -42,10 +42,13 @@ release-frontend:
 
 deploy-dev-frontend:
   stage: deploy
-  image: docker:24.0.7-alpine3.19
+  image: docker
+  services:
+  - name: docker:dind
+    alias: docker
   environment:
     name: dev-frontend
-  when: manual # remove in future and set up to execute always, while prod deploy only manual or on merge to main / commit to main
+  when: manual
   before_script:
   - apk add openssh-client bash
   - eval $(ssh-agent -s)
