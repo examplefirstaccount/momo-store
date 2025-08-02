@@ -48,7 +48,7 @@ The application is deployed to:
 
 ## 🧱 Infrastructure
 
-The infrastructure is maintained in a **dedicated [infra repository](https://gitlab.pg.innopolis.university/n.adagamov/momo-store-infra)** using:
+The infrastructure is maintained in a **dedicated [infra repository](https://github.com/examplefirstaccount/momo-store-infra)** using:
 
 * **Terraform** – for provisioning cloud servers and DNS.
 * **Ansible** – for configuring nodes.
